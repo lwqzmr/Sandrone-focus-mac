@@ -56,6 +56,7 @@ export const CityPage: React.FC = () => {
   const [tripPaused, setTripPaused] = useState(false);
   const [tripSpeed, setTripSpeed] = useState<number>(1);
   const [tripInfo, setTripInfo] = useState<TripPlaybackInfo | null>(null);
+  const [seekRequest, setSeekRequest] = useState<{ time: number; seq: number } | null>(null);
   const [nowClock, setNowClock] = useState(() => new Date());
 
   useEffect(() => {
@@ -225,6 +226,7 @@ export const CityPage: React.FC = () => {
           activeTrip={activeTrip}
           tripPaused={tripPaused}
           tripSpeed={tripSpeed}
+          seekRequest={seekRequest}
           onTripProgress={setTripInfo}
           onTripFinish={handleTripFinish}
         />
@@ -381,6 +383,22 @@ export const CityPage: React.FC = () => {
                 <span style={{ color: '#9ed2d8', fontSize: 12 }}>
                   {tripInfo.inside ? '私邸室内' : '室外全城'} · {Math.round((tripInfo.elapsed / Math.max(1, tripInfo.duration)) * 100)}%
                 </span>
+                <input
+                  type="range"
+                  aria-label="行程进度条"
+                  min={0}
+                  max={Math.max(1, tripInfo.duration)}
+                  step={0.1}
+                  value={Math.min(tripInfo.elapsed, tripInfo.duration)}
+                  onMouseDown={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => {
+                    const nextT = Number(e.target.value);
+                    setSeekRequest((prev) => ({ time: nextT, seq: (prev?.seq ?? 0) + 1 }));
+                    setTripInfo((prev) => (prev ? { ...prev, elapsed: nextT } : prev));
+                  }}
+                  style={{ width: 96, accentColor: '#f4c883', cursor: 'pointer' }}
+                />
                 <button
                   className="city-hud-pill"
                   style={{ padding: '2px 8px', fontSize: 11.5 }}

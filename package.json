@@ -1,7 +1,7 @@
 {
   "name": "sandrone-focus-mac",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.3.0",
   "description": "桑多涅 · 工坊自习室 macOS 版（Tauri v2 + React + Three.js + Blender PBR 3D 机械城）",
   "type": "module",
   "scripts": {

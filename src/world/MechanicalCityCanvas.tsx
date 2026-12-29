@@ -36,12 +36,22 @@ export interface RouteFrame extends RouteSpot {
   phase: string;
   title: string;
   walk: boolean;
+  liftMats?: Record<string, number[]> | null;
+  dynMats?: number[][] | null;
 }
 
 export interface RouteSegment {
   inside: boolean;
   duration: number;
+  infraGlb?: string | null;
+  dynGlb?: string | null;
+  dynNames?: string[];
   frames: RouteFrame[];
+}
+
+export interface ManorIdleFrame {
+  t: number;
+  liftMats: Record<string, number[]>;
 }
 
 export interface OrigTrip {
@@ -60,6 +70,9 @@ export interface OrigTrip {
 export interface OrigRoutesData {
   manorLayout: number[];
   labDeckId: number;
+  floorHeight?: number;
+  manorIdleDuration?: number;
+  manorIdleFrames?: ManorIdleFrame[];
   spots: {
     camp: RouteSpot;
     landmarks: RouteSpot[];
@@ -108,18 +121,57 @@ interface Props {
   activeTrip: OrigTrip | null;
   tripPaused: boolean;
   tripSpeed: number;
+  seekRequest?: { time: number; seq: number } | null;
   onTripProgress?: (info: TripPlaybackInfo | null) => void;
   onTripFinish?: () => void;
 }
 
-function sampleSegmentFrame(seg: RouteSegment, localT: number): RouteFrame {
+// Pre-allocated scratch math objects for 60 FPS zero-GC matrix interpolation
+const _mA = new THREE.Matrix4();
+const _mB = new THREE.Matrix4();
+const _pA = new THREE.Vector3();
+const _pB = new THREE.Vector3();
+const _qA = new THREE.Quaternion();
+const _qB = new THREE.Quaternion();
+const _sA = new THREE.Vector3();
+const _sB = new THREE.Vector3();
+
+function applyInterpolatedMatrix(obj: THREE.Object3D, matA: number[], matB: number[] | undefined, u: number) {
+  _mA.fromArray(matA);
+  if (!matB || u <= 1e-4) {
+    obj.matrix.copy(_mA);
+  } else if (u >= 1 - 1e-4) {
+    obj.matrix.fromArray(matB);
+  } else {
+    _mB.fromArray(matB);
+    _mA.decompose(_pA, _qA, _sA);
+    _mB.decompose(_pB, _qB, _sB);
+    _pA.lerp(_pB, u);
+    _qA.slerp(_qB, u);
+    _sA.lerp(_sB, u);
+    obj.matrix.compose(_pA, _qA, _sA);
+  }
+  obj.matrixWorldNeedsUpdate = true;
+}
+
+interface SampledSegment {
+  frame: RouteFrame;
+  a: RouteFrame;
+  b: RouteFrame;
+  u: number;
+}
+
+function sampleSegmentBracket(seg: RouteSegment, localT: number): SampledSegment {
   const frames = seg.frames;
   if (frames.length === 0) {
-    return { t: 0, x: 0, y: 0, z: 0, h: 1, f: 0, yaw: 0, pitch: 0.2, w: 3, phase: 'wait', title: '', walk: false };
+    const empty: RouteFrame = {
+      t: 0, x: 0, y: 0, z: 0, h: 1, f: 0, yaw: 0, pitch: 0.2, w: 3, phase: 'wait', title: '', walk: false,
+    };
+    return { frame: empty, a: empty, b: empty, u: 0 };
   }
-  if (localT <= frames[0].t) return frames[0];
+  if (localT <= frames[0].t) return { frame: frames[0], a: frames[0], b: frames[0], u: 0 };
   const last = frames[frames.length - 1];
-  if (localT >= last.t) return last;
+  if (localT >= last.t) return { frame: last, a: last, b: last, u: 0 };
 
   let lo = 0;
   let hi = frames.length - 1;
@@ -134,15 +186,15 @@ function sampleSegmentFrame(seg: RouteSegment, localT: number): RouteFrame {
   const u = Math.max(0, Math.min(1, (localT - a.t) / span));
 
   const angleLerp = (degA: number, degB: number, t: number) => {
-    let diff = ((degB - degA + 540) % 360) - 180;
+    const diff = ((degB - degA + 540) % 360) - 180;
     return degA + diff * t;
   };
   const radLerp = (rA: number, rB: number, t: number) => {
-    let diff = ((rB - rA + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    const diff = ((rB - rA + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     return rA + diff * t;
   };
 
-  return {
+  const frame: RouteFrame = {
     t: localT,
     x: a.x + (b.x - a.x) * u,
     y: a.y + (b.y - a.y) * u,
@@ -156,6 +208,24 @@ function sampleSegmentFrame(seg: RouteSegment, localT: number): RouteFrame {
     title: a.title,
     walk: a.walk,
   };
+  return { frame, a, b, u };
+}
+
+function sampleIdleLiftBracket(frames: ManorIdleFrame[], localT: number): { a: ManorIdleFrame; b: ManorIdleFrame; u: number } {
+  if (localT <= frames[0].t) return { a: frames[0], b: frames[0], u: 0 };
+  const last = frames[frames.length - 1];
+  if (localT >= last.t) return { a: last, b: last, u: 0 };
+  let lo = 0;
+  let hi = frames.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (frames[mid].t <= localT) lo = mid;
+    else hi = mid;
+  }
+  const a = frames[lo];
+  const b = frames[hi];
+  const span = Math.max(1e-5, b.t - a.t);
+  return { a, b, u: Math.max(0, Math.min(1, (localT - a.t) / span)) };
 }
 
 export const MechanicalCityCanvas: React.FC<Props> = ({
@@ -170,6 +240,7 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
   activeTrip,
   tripPaused,
   tripSpeed,
+  seekRequest,
   onTripProgress,
   onTripFinish,
 }) => {
@@ -229,6 +300,12 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
   }, [activeTrip, onTripProgress]);
 
   useEffect(() => {
+    if (seekRequest && activeTrip) {
+      tripClockRef.current = Math.max(0, Math.min(activeTrip.duration, seekRequest.time));
+    }
+  }, [seekRequest, activeTrip]);
+
+  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -275,9 +352,102 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
     const stageGroup = new THREE.Group();
     scene.add(stageGroup);
 
-    const cache = new Map<OrigSceneKey, { root: THREE.Group; center: THREE.Vector3; radius: number; minY: number }>();
+    // Dynamic outdoor trip infrastructure (walkways, lift masts, viaduct bridge, station platforms)
+    // and articulated moving vehicles (lift carriage, telescopic pistons, train body/doors/skylight/wheels/rods)
+    const tripOverlayGroup = new THREE.Group();
+    scene.add(tripOverlayGroup);
+
+    const cache = new Map<
+      OrigSceneKey,
+      {
+        root: THREE.Group;
+        center: THREE.Vector3;
+        radius: number;
+        minY: number;
+        liftNodes?: Map<string, THREE.Object3D>;
+      }
+    >();
+    const overlayCache = new Map<string, { root: THREE.Group; dynNodes: (THREE.Object3D | null)[] }>();
+    const overlayLoading = new Set<string>();
+    let activeOverlayKey = '';
+    let activeDynRoot: THREE.Group | null = null;
+    let activeDynNodes: (THREE.Object3D | null)[] = [];
+    let snapFollowCam = false;
+
     let activeKey: OrigSceneKey | null = null;
     let loadSeq = 0;
+
+    const boostEmissives = (root: THREE.Object3D) => {
+      root.traverse((obj) => {
+        if ((obj as THREE.Mesh).isMesh) {
+          const m = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (m && m.emissive && (m.emissive.r > 0.05 || m.emissive.g > 0.05 || m.emissive.b > 0.05)) {
+            m.emissiveIntensity = 1.45;
+          }
+        }
+      });
+    };
+
+    const ensureTripOverlay = (infraGlb?: string | null, dynGlb?: string | null, dynNames?: string[]) => {
+      const overlayKey = `${infraGlb ?? ''}|${dynGlb ?? ''}`;
+      if (overlayKey === activeOverlayKey) return;
+      activeOverlayKey = overlayKey;
+      tripOverlayGroup.clear();
+      activeDynRoot = null;
+      activeDynNodes = [];
+
+      if (!infraGlb && !dynGlb) return;
+
+      const mountFile = (fileName: string, isDyn: boolean) => {
+        const cached = overlayCache.get(fileName);
+        if (cached) {
+          if (activeOverlayKey !== overlayKey) return;
+          if (isDyn) {
+            cached.root.visible = false; // Unhide on first matrix apply so it never flashes at origin
+            activeDynRoot = cached.root;
+            activeDynNodes = cached.dynNodes;
+          }
+          tripOverlayGroup.add(cached.root);
+          return;
+        }
+        if (overlayLoading.has(fileName)) return;
+        overlayLoading.add(fileName);
+        loader.load(
+          `/models/${fileName}`,
+          (gltf) => {
+            overlayLoading.delete(fileName);
+            const root = gltf.scene;
+            boostEmissives(root);
+            const dynNodes: (THREE.Object3D | null)[] = [];
+            if (isDyn && dynNames && dynNames.length > 0) {
+              for (let k = 0; k < dynNames.length; k++) {
+                const node = root.getObjectByName(dynNames[k]) ?? null;
+                if (node) {
+                  node.matrixAutoUpdate = false;
+                }
+                dynNodes.push(node);
+              }
+            }
+            overlayCache.set(fileName, { root, dynNodes });
+            if (activeOverlayKey === overlayKey) {
+              if (isDyn) {
+                root.visible = false;
+                activeDynRoot = root;
+                activeDynNodes = dynNodes;
+              }
+              tripOverlayGroup.add(root);
+            }
+          },
+          undefined,
+          () => {
+            overlayLoading.delete(fileName);
+          }
+        );
+      };
+
+      if (infraGlb) mountFile(infraGlb, false);
+      if (dynGlb) mountFile(dynGlb, true);
+    };
 
     // Load exact original Inspection Automaton Doll (orig_doll.glb)
     let dollGroup: THREE.Group | null = null;
@@ -285,15 +455,6 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
       dollGroup = new THREE.Group();
       dollGroup.add(gltf.scene);
       scene.add(dollGroup);
-    });
-
-    // Load exact original Sky-Rail Train (orig_train.glb)
-    let trainGroup: THREE.Group | null = null;
-    loader.load('/models/orig_train.glb', (gltf) => {
-      trainGroup = new THREE.Group();
-      trainGroup.add(gltf.scene);
-      trainGroup.visible = false;
-      scene.add(trainGroup);
     });
 
     const applyLighting = (night: boolean, key: OrigSceneKey) => {
@@ -381,20 +542,23 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
         (gltf) => {
           if (seq !== loadSeq) return;
           const root = gltf.scene;
-          root.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
-              const m = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial;
-              if (m && m.emissive && (m.emissive.r > 0.05 || m.emissive.g > 0.05 || m.emissive.b > 0.05)) {
-                m.emissiveIntensity = 1.45;
+          boostEmissives(root);
+          let liftNodes: Map<string, THREE.Object3D> | undefined;
+          if (key === 'manor_full') {
+            liftNodes = new Map<string, THREE.Object3D>();
+            root.traverse((obj) => {
+              if (obj.name && obj.name.startsWith('lift_')) {
+                obj.matrixAutoUpdate = false;
+                liftNodes!.set(obj.name, obj);
               }
-            }
-          });
+            });
+          }
           const box = new THREE.Box3().setFromObject(root);
           const center = new THREE.Vector3();
           const sphere = new THREE.Sphere();
           box.getCenter(center);
           box.getBoundingSphere(sphere);
-          const entry = { root, center, radius: sphere.radius, minY: box.min.y };
+          const entry = { root, center, radius: sphere.radius, minY: box.min.y, liftNodes };
           cache.set(key, entry);
           mountEntry(key, entry);
         },
@@ -461,8 +625,7 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
 
       let targetSpot: RouteSpot | null = null;
       let isWalking = false;
-      let ridingTrain = false;
-      let trainDir: THREE.Vector3 | null = null;
+      let droveManorLiftFromTrip = false;
 
       if (trip && trip.segments.length > 0) {
         if (!paused) {
@@ -484,18 +647,44 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
         }
         const desiredKey: OrigSceneKey = seg.inside ? 'manor_full' : 'city_full';
         if (activeKey !== desiredKey) {
+          snapFollowCam = true;
           loadScene(desiredKey);
         }
-        const frame = sampleSegmentFrame(seg, rem);
+
+        const sampled = sampleSegmentBracket(seg, rem);
+        const frame = sampled.frame;
         targetSpot = frame;
         isWalking = frame.walk;
-        ridingTrain = frame.phase === 'train' || frame.phase === 'board';
 
-        if (ridingTrain) {
-          const nextFrame = sampleSegmentFrame(seg, Math.min(seg.duration, rem + 0.25));
-          const dv = new THREE.Vector3(nextFrame.x - frame.x, 0, nextFrame.z - frame.z);
-          if (dv.lengthSq() > 1e-6) {
-            trainDir = dv.normalize();
+        if (seg.inside) {
+          // Indoor manor segment: clear outdoor trip overlay, drive all 15 manor elevator parts 1:1!
+          ensureTripOverlay(null, null);
+          const manorEntry = cache.get('manor_full');
+          if (manorEntry?.liftNodes && sampled.a.liftMats) {
+            droveManorLiftFromTrip = true;
+            const matsA = sampled.a.liftMats;
+            const matsB = sampled.b.liftMats ?? undefined;
+            manorEntry.liftNodes.forEach((node, name) => {
+              const mA = matsA[name];
+              if (mA) {
+                applyInterpolatedMatrix(node, mA, matsB?.[name], sampled.u);
+              }
+            });
+          }
+        } else {
+          // Outdoor city segment: mount exact walkways/lift masts/viaduct/stations + animate lift cage & articulated train!
+          ensureTripOverlay(seg.infraGlb, seg.dynGlb, seg.dynNames);
+          if (activeDynRoot && activeDynNodes.length > 0 && sampled.a.dynMats) {
+            const dynA = sampled.a.dynMats;
+            const dynB = sampled.b.dynMats ?? undefined;
+            for (let k = 0; k < activeDynNodes.length; k++) {
+              const node = activeDynNodes[k];
+              const mA = dynA[k];
+              if (node && mA) {
+                applyInterpolatedMatrix(node, mA, dynB?.[k], sampled.u);
+              }
+            }
+            activeDynRoot.visible = true;
           }
         }
 
@@ -511,37 +700,38 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
           });
         }
       } else {
+        ensureTripOverlay(null, null);
         targetSpot = getIdleSpot(curKey, rData, iKind, iId);
       }
 
-      // Position exact 1:1 original inspection doll (NO MORE CIRCLING!)
+      // Living 1:1 idle manor elevator cycle when viewing manor_full outside of a trip (ResidenceHallLift.State)
+      if (!droveManorLiftFromTrip && activeKey === 'manor_full' && rData?.manorIdleFrames?.length) {
+        const manorEntry = cache.get('manor_full');
+        if (manorEntry?.liftNodes) {
+          const idleDur = rData.manorIdleDuration || 28.0;
+          const idleT = elapsedWall % idleDur;
+          const { a, b, u } = sampleIdleLiftBracket(rData.manorIdleFrames, idleT);
+          manorEntry.liftNodes.forEach((node, name) => {
+            const mA = a.liftMats[name];
+            if (mA) {
+              applyInterpolatedMatrix(node, mA, b.liftMats[name], u);
+            }
+          });
+        }
+      }
+
+      // Position exact 1:1 original inspection doll (exact Feet, Height, Facing — zero drift!)
       if (dollGroup) {
         if (targetSpot) {
           dollGroup.visible = true;
           const bob = isWalking
-            ? Math.abs(Math.sin(elapsedWall * 7.5)) * targetSpot.h * 0.04
-            : Math.sin(elapsedWall * 2.0) * targetSpot.h * 0.018;
+            ? Math.abs(Math.sin(elapsedWall * 7.5)) * targetSpot.h * 0.035
+            : Math.sin(elapsedWall * 2.0) * targetSpot.h * 0.012;
           dollGroup.position.set(targetSpot.x, targetSpot.y + bob, targetSpot.z);
           dollGroup.scale.setScalar(targetSpot.h);
           dollGroup.rotation.y = (targetSpot.f * Math.PI) / 180;
         } else {
           dollGroup.visible = false;
-        }
-      }
-
-      // Position exact 1:1 original Sky-Rail Train underneath the doll when riding!
-      if (trainGroup) {
-        if (ridingTrain && targetSpot) {
-          trainGroup.visible = true;
-          const trainScale = 0.68;
-          trainGroup.scale.setScalar(trainScale);
-          trainGroup.position.set(targetSpot.x, targetSpot.y - 0.02, targetSpot.z);
-          if (trainDir) {
-            // Original RailJourney.Train runs along local +X axis
-            trainGroup.rotation.y = Math.atan2(-trainDir.z, trainDir.x);
-          }
-        } else {
-          trainGroup.visible = false;
         }
       }
 
@@ -561,8 +751,14 @@ export const MechanicalCityCanvas: React.FC<Props> = ({
           targetSpot.y + targetSpot.h * 0.56,
           targetSpot.z
         );
-        camera.position.lerp(desiredPos, 0.1);
-        controls.target.lerp(desiredTarget, 0.14);
+        if (snapFollowCam) {
+          camera.position.copy(desiredPos);
+          controls.target.copy(desiredTarget);
+          snapFollowCam = false;
+        } else {
+          camera.position.lerp(desiredPos, 0.14);
+          controls.target.lerp(desiredTarget, 0.18);
+        }
       }
 
       const isCutaway = activeKey === 'manor_empty' || activeKey === 'manor_full';

@@ -1,6 +1,6 @@
 [package]
 name = "sandrone-focus-mac"
-version = "1.0.0"
+version = "1.3.0"
 description = "桑多涅 · 工坊自习室 macOS 版"
 authors = ["lwqzmr"]
 edition = "2021"
