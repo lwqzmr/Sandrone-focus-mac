@@ -167,7 +167,7 @@ const Shell: React.FC = () => {
         <footer className="workspace-footer">
           <span>自习时检查前台应用、标题和网站域名 · 仅本机处理，不截图、不联网</span>
           <span>·</span>
-          <span>macOS Universal Edition (Tauri + Three.js + Blender PBR)</span>
+          <span>桑多涅 · 工坊自习室 macOS Universal (1:1 原版移植)</span>
         </footer>
       </main>
 

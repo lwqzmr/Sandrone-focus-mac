@@ -777,7 +777,8 @@ body,
   border-color: rgba(244, 200, 131, 0.6);
 }
 
-.city-hud-pill.active {
+.city-hud-pill.active,
+.city-hud-pill.active:hover {
   background: #f4c883;
   color: #18334c;
   font-weight: 600;

@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Cog, Compass, Eye, Moon, Pause, Play, Sparkles, Sun, Volume2 } from 'lucide-react';
 import { voicePlayer } from '../engine/voicePlayer';
 import { MANOR_ROOMS, useApp } from '../store/appStore';
-import { MechanicalCityCanvas, type CityCameraMode } from '../world/MechanicalCityCanvas';
+import { MechanicalCityCanvas, type CityCameraMode, type OrigSceneKey } from '../world/MechanicalCityCanvas';
 
 const SLOT_LABELS = ['1F · 西翼', '1F · 东翼', '2F · 西翼', '2F · 东翼', '3F · 西翼', '3F · 东翼'];
 
@@ -17,6 +17,7 @@ export const CityPage: React.FC = () => {
   } = useApp();
 
   const [cityTab, setCityTab] = useState<'city' | 'manor'>('city');
+  const [manorView, setManorView] = useState<'full' | 'empty' | 'exterior' | number>('full');
   const [previewAll, setPreviewAll] = useState(false);
   const [nightMode, setNightMode] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
@@ -28,6 +29,19 @@ export const CityPage: React.FC = () => {
   const builtNodes = data.city.nodes.filter((n) => n.built || previewAll);
   const totalResidents = builtNodes.reduce((s, n) => s + n.residents, 0);
   const ownedRoomsCount = data.city.manorSlots.filter((id) => id >= 0).length;
+
+  // Determine exact 1:1 original GLB scene to display
+  const activeSceneKey: OrigSceneKey = useMemo(() => {
+    if (cityTab === 'manor') {
+      if (typeof manorView === 'number') return `room_${manorView}` as OrigSceneKey;
+      if (manorView === 'exterior') return 'manor_exterior';
+      if (manorView === 'empty') return 'manor_empty';
+      return 'manor_full';
+    }
+    if (previewAll || builtNodes.length >= 4) return 'city_full';
+    if (builtNodes.length >= 1) return 'valley_founded';
+    return 'valley_empty';
+  }, [cityTab, manorView, previewAll, builtNodes.length]);
 
   const showMsg = (m: string) => {
     setToast(m);
@@ -46,7 +60,7 @@ export const CityPage: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      {/* Top Bar matching 河谷夜景.png */}
+      {/* Top Bar 1:1 matching 原版 发条工坊 */}
       <div className="city-topbar" style={{ flexWrap: 'nowrap', overflowX: 'auto' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
           <strong style={{ fontSize: 17, color: '#1a3044' }}>发条工坊</strong>
@@ -66,14 +80,15 @@ export const CityPage: React.FC = () => {
               style={{ border: 'none', minHeight: 26, padding: '2px 11px' }}
               onClick={() => {
                 setCityTab('manor');
-                setCameraMode('manor');
+                setManorView(ownedRoomsCount > 0 || previewAll ? 'full' : 'empty');
+                setCameraMode('manor_cut');
               }}
             >
-              三层私邸 ({ownedRoomsCount}/6)
+              私邸 ({ownedRoomsCount}/6)
             </button>
           </div>
           <span className="hint-text" style={{ fontSize: 12 }}>
-            {totalResidents.toLocaleString()} 人 · {builtNodes.length}/{data.city.nodes.length} 设施
+            {previewAll ? '5,178 人 · 6,584 岗位 · 46 工坊' : `${totalResidents.toLocaleString()} 人 · ${builtNodes.length}/${data.city.nodes.length} 设施`}
           </span>
         </div>
 
@@ -82,7 +97,7 @@ export const CityPage: React.FC = () => {
             <Cog size={15} /> {data.city.gears} 可用
           </span>
           <button className="btn btn-link" style={{ fontSize: 12.5, padding: '4px 8px' }} onClick={() => voicePlayer.speakScene('build', true)}>
-            <Volume2 size={14} /> 留言
+            <Volume2 size={14} /> 工坊留言
           </button>
           <button
             className={`btn ${previewAll ? 'btn-primary' : ''}`}
@@ -97,36 +112,81 @@ export const CityPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3D Interactive Stage */}
+      {/* 1:1 Original 3D Interactive Stage */}
       <div className="city-stage-wrap">
         <MechanicalCityCanvas
-          nodes={data.city.nodes}
-          previewAll={previewAll}
+          sceneKey={activeSceneKey}
           nightMode={nightMode}
           autoRotate={autoRotate}
           cameraMode={cameraMode}
+          showDoll={true}
         />
 
-        {/* Top-left Camera Presets HUD */}
+        {/* Top-left Camera / View Presets HUD */}
         <div style={{ position: 'absolute', top: 14, left: 16, display: 'flex', gap: 6, flexWrap: 'wrap', zIndex: 5 }}>
-          {(
-            [
-              ['district', '城区'],
-              ['overview', '全图'],
-              ['top', '俯瞰'],
-              ['manor', '私邸近景'],
-              ['train', '跟车 · 云轨'],
-              ['doll', '跟随人偶'],
-            ] as [CityCameraMode, string][]
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              className={`city-hud-pill ${cameraMode === id ? 'active' : ''}`}
-              onClick={() => setCameraMode(id)}
-            >
-              {label}
-            </button>
-          ))}
+          {cityTab === 'city' ? (
+            <>
+              {(
+                [
+                  ['district', '城区'],
+                  ['overview', '全图'],
+                  ['center', '城心'],
+                  ['top', '俯瞰'],
+                  ['doll', '跟随人偶'],
+                ] as [CityCameraMode, string][]
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  className={`city-hud-pill ${cameraMode === id ? 'active' : ''}`}
+                  onClick={() => setCameraMode(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </>
+          ) : (
+            <>
+              <button
+                className={`city-hud-pill ${manorView === 'exterior' ? 'active' : ''}`}
+                onClick={() => {
+                  setManorView('exterior');
+                  setCameraMode('manor_ext');
+                }}
+              >
+                外观
+              </button>
+              <button
+                className={`city-hud-pill ${manorView === 'full' ? 'active' : ''}`}
+                onClick={() => {
+                  setManorView('full');
+                  setCameraMode('manor_cut');
+                }}
+              >
+                整栋剖面
+              </button>
+              <button
+                className={`city-hud-pill ${manorView === 'empty' ? 'active' : ''}`}
+                onClick={() => {
+                  setManorView('empty');
+                  setCameraMode('manor_cut');
+                }}
+              >
+                空位蓝图
+              </button>
+              {MANOR_ROOMS.map((r) => (
+                <button
+                  key={r.id}
+                  className={`city-hud-pill ${manorView === r.id ? 'active' : ''}`}
+                  onClick={() => {
+                    setManorView(r.id);
+                    setCameraMode('room');
+                  }}
+                >
+                  {r.name}
+                </button>
+              ))}
+            </>
+          )}
         </div>
 
         {/* Top-right Environment HUD */}
@@ -137,7 +197,7 @@ export const CityPage: React.FC = () => {
             style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
           >
             {nightMode ? <Sun size={13} /> : <Moon size={13} />}
-            {nightMode ? '切换日景' : '切换夜景'}
+            {nightMode ? '日景' : '夜景'}
           </button>
           <button
             className="city-hud-pill"
@@ -169,7 +229,8 @@ export const CityPage: React.FC = () => {
         >
           <Compass size={14} color="#f4c883" />
           <span>
-            Blender PBR 精修资产 · 拖拽旋转 / 滚轮缩放 / 右键平移 · {previewAll ? '当前为竣工预览（不改动存档）' : '实景模式'}
+            1:1 原版机械城与私邸模型 · 左键旋转 / 右键平移 / 滚轮缩放 ·{' '}
+            {previewAll ? '竣工预览（不改动存档）' : cityTab === 'manor' ? '点击上方房间名可进入单间精装室内' : '实景模式'}
           </span>
         </div>
 
@@ -252,7 +313,6 @@ export const CityPage: React.FC = () => {
             ))}
           </div>
         ) : (
-          /* Three-Story Private Manor 6-Slot Layout & Furniture matching 私邸夜景.png */
           <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 16, alignItems: 'start' }}>
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
@@ -305,16 +365,28 @@ export const CityPage: React.FC = () => {
                     <strong style={{ color: '#1a3044' }}>
                       {SLOT_LABELS[selectedSlot]} · {activeRoomDef.name}（陈设 {activeFurnitureOwned.length}/6）
                     </strong>
-                    <button
-                      className="btn"
-                      style={{ minHeight: 26, fontSize: 12, padding: '2px 10px' }}
-                      onClick={() => {
-                        setSwapSource(selectedSlot);
-                        showMsg('请点击左侧任意目标翼房位置完成免费搬家');
-                      }}
-                    >
-                      跨层搬家
-                    </button>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        className="btn"
+                        style={{ minHeight: 26, fontSize: 12, padding: '2px 10px' }}
+                        onClick={() => {
+                          setManorView(activeRoomDef.id);
+                          setCameraMode('room');
+                        }}
+                      >
+                        进入室内
+                      </button>
+                      <button
+                        className="btn"
+                        style={{ minHeight: 26, fontSize: 12, padding: '2px 10px' }}
+                        onClick={() => {
+                          setSwapSource(selectedSlot);
+                          showMsg('请点击左侧任意目标翼房位置完成免费搬家');
+                        }}
+                      >
+                        跨层搬家
+                      </button>
+                    </div>
                   </div>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {activeRoomDef.items.map((item, idx) => {
