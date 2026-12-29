@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key>
+  <string>桑多涅 · 工坊自习室</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>工坊自习室仅在专注计时期间于本机查询前台窗口及浏览器当前域名，用于分心提醒与学习报备，不会截图或上传任何信息。</string>
+</dict>
+</plist>

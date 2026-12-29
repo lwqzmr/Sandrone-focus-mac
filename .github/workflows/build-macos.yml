@@ -1,0 +1,98 @@
+name: Build macOS Universal App (.dmg & .app)
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust stable with Apple Silicon & Intel targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Generate native macOS .icns icon from PNG
+        run: |
+          mkdir -p src-tauri/icons/AppIcon.iconset
+          sips -z 16 16     src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_16x16.png
+          sips -z 32 32     src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_16x16@2x.png
+          sips -z 32 32     src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_32x32.png
+          sips -z 64 64     src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_32x32@2x.png
+          sips -z 128 128   src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_128x128.png
+          sips -z 256 256   src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_128x128@2x.png
+          sips -z 256 256   src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_256x256.png
+          sips -z 512 512   src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_256x256@2x.png
+          sips -z 512 512   src-tauri/icons/icon.png --out src-tauri/icons/AppIcon.iconset/icon_512x512.png
+          cp src-tauri/icons/icon.png src-tauri/icons/AppIcon.iconset/icon_512x512@2x.png
+          iconutil -c icns src-tauri/icons/AppIcon.iconset -o src-tauri/icons/icon.icns
+          rm -rf src-tauri/icons/AppIcon.iconset
+
+      - name: Build Tauri macOS Universal bundle (Apple Silicon + Intel)
+        run: npm run tauri build -- --target universal-apple-darwin
+
+      - name: Collect ASCII-named DMG & .app.zip release files
+        run: |
+          BUNDLE_DIR="src-tauri/target/universal-apple-darwin/release/bundle"
+          mkdir -p release-dist
+          ls -la "$BUNDLE_DIR/macos" "$BUNDLE_DIR/dmg" || true
+          DMG_FILE=$(find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' | head -n 1)
+          if [ -n "$DMG_FILE" ]; then
+            cp "$DMG_FILE" "release-dist/Sandrone-Focus-macOS-Universal.dmg"
+          fi
+          if [ -d "$BUNDLE_DIR/macos" ]; then
+            (cd "$BUNDLE_DIR/macos" && ditto -c -k --sequesterRsrc --keepParent *.app "$GITHUB_WORKSPACE/release-dist/Sandrone-Focus-macOS-Universal.app.zip")
+          fi
+          ls -lh release-dist
+
+      - name: Upload macOS DMG & App artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sandrone-Focus-macOS-Universal
+          path: release-dist/*
+          if-no-files-found: error
+
+      - name: Create GitHub Release (on tag or manual dispatch)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0.0-macos' }}
+          name: 桑多涅 · 工坊自习室 macOS Universal
+          body: |
+            ## 桑多涅 · 工坊自习室 macOS 通用版（支持 Apple Silicon & Intel）
+
+            - 1:1 沿用原版桑多涅 UI 风格与贴图，内置 46 条离线中文合成语音
+            - 支持 macOS 顶部菜单栏实时倒计时常驻、前台应用/浏览器域名分心提醒
+            - 任务看板、周日程时间轴、专注分析与齿轮复盘
+            - Blender PBR 精修 3D 机械城与三层私邸（Three.js 实时交互）
+            - 首次启动交互式使用说明书
+
+            > 提示：程序未经过 Apple 公证。首次打开若提示「无法验证开发者」，请右键点击应用选「打开」，或在「系统设置 → 隐私与安全性」点击「仍要打开」。
+          files: release-dist/*

@@ -1,0 +1,238 @@
+进程名	显示名称	实际用途	策略	判定理由	来源
+ChatGPT	Codex	编程助手与本地工程协作	work	部分 Codex 版本使用 ChatGPT 进程名，优先参考产品名	通用
+codex	Codex 命令行	命令行开发助手	work	命令行入口，前台通常显示终端宿主	通用
+Code	Visual Studio Code	编写代码、调试与文档	work	代码编辑器，系统进程名为 Code	通用
+Unity	Unity 编辑器	开发、调试与编辑场景	work	编辑器内运行项目仍按开发处理	通用
+Unity Hub	Unity Hub	管理引擎版本与工程	work	打开和配置开发项目	通用
+Tuanjie	团结引擎编辑器	Unity 中国版工作流与项目开发	work	按引擎编辑器处理	通用
+Tuanjie Hub	团结引擎 Hub	编辑器安装与工程启动	work	开发环境管理	通用
+TjDevops	团结引擎 DevOps	项目协作与版本管理	work	开发与项目协作	通用
+plastic	Unity Version Control（Plastic SCM）	版本控制与团队同步	work	开发与项目协作	通用
+gluon	Gluon	版本库中的美术资产管理	work	开发与项目协作	通用
+UnityBugReporter	Unity 问题报告	编辑器错误反馈	work	开发问题排查	通用
+TuanjieBugReporter	团结引擎问题报告	编辑器错误反馈	work	开发问题排查	通用
+devenv	Visual Studio	开发、编译与调试	work	IDE 主进程，区别于 Code	通用
+Blend	Blend for Visual Studio	XAML 界面设计	work	开发与项目协作	通用
+pycharm64	PyCharm	Python 工程开发	work	开发与项目协作	通用
+cmake-gui	CMake	配置编译工程	work	开发与项目协作	通用
+git-bash,git-cmd,git-gui	Git for Windows	版本控制入口	work	终端实际显示也可能是 mintty 或 Windows Terminal	通用
+BuildMonitor,BuildHistory,BuildSettings	Incredibuild	构建监控、历史与设置	work	编译任务管理	通用
+GPUView	GPUView	分析图形性能	work	开发与项目协作	通用
+ncu-ui	NVIDIA Nsight Compute	GPU 内核性能分析	work	开发与项目协作	通用
+nsys-ui	NVIDIA Nsight Systems	应用与系统性能分析	work	开发与项目协作	通用
+Nsight.Monitor	NVIDIA Nsight Monitor	辅助调试图形程序	work	开发与项目协作	通用
+wpa,WPRUI	Windows 性能工具	系统性能分析及跟踪	work	开发与项目协作	通用
+appcertui,appverif	Windows 应用测试工具	应用验证与兼容性排查	work	开发与项目协作	通用
+mysql,mysql_configurator	MySQL 工具	数据库命令行与配置	work	开发与项目协作	通用
+Ahk2Exe,AutoHotkeyUX	AutoHotkey 工具	自动化脚本编译与调试	work	开发与项目协作	通用
+FileZilla Server Interface	FileZilla Server 管理界面	管理文件传输服务	work	开发与项目协作	通用
+PAD.Console.Host,PAD.Designer,pad-local	Power Automate	设计与管理桌面自动化流程	work	开发与项目协作	通用
+DevHome	开发人员主页	开发环境与项目入口	work	开发与项目协作	通用
+wps	WPS 文字 / WPS Office	文档编辑与多组件统一窗口	work	统一窗口也可能显示表格、演示或 PDF	通用
+wpsoffice,ksolaunch	WPS Office 入口	套件主界面与文档启动	work	统一入口可能切换至各组件	通用
+et	WPS 表格	电子表格与数据处理	work	WPS Spreadsheets 的系统名为 et	通用
+wpp	WPS 演示	制作与播放演示文稿	work	WPS Presentation 的系统名为 wpp	通用
+wpspdf	WPS PDF	阅读和批注 PDF	work	办公文档与阅读	通用
+wpslingxi	WPS 灵犀	文档智能助手	work	办公文档与阅读	通用
+fastpdf	极光 PDF 联想浏览器合作版	PDF 阅读	work	按阅读工具处理，不当成浏览器	通用
+WINWORD	Word	文字处理	work	办公文档与资料	通用
+EXCEL	Excel	表格与数据分析	work	办公文档与资料	通用
+POWERPNT	PowerPoint	演示文稿编辑与放映	work	办公文档与资料	通用
+ONENOTE	OneNote	笔记与便笺	work	办公文档与资料	通用
+EndNote	EndNote	文献收集与引用管理	work	办公文档与资料	通用
+wemeetapp	腾讯会议	音视频会议	work	会议客户端优先保证协作	通用
+olk	新版 Outlook	邮件与日程	work	办公文档与资料	通用
+Todo	Microsoft To Do	待办与任务管理	work	办公文档与资料	通用
+MicrosoftWhiteboard	Microsoft Whiteboard	协作与绘图	work	办公文档与资料	通用
+JournalStub	Microsoft Journal 入口	笔记启动入口	work	办公文档与资料	通用
+StickyNotesStub	便笺入口	桌面便签入口	work	办公文档与资料	通用
+Notepad	记事本	纯文本编辑	work	办公文档与资料	通用
+CalculatorApp	计算器	计算及单位转换	work	办公文档与资料	通用
+mspaint	画图	绘制与标注图像	work	办公文档与资料	通用
+SnippingTool	截图工具	手动截图标注	work	办公文档与资料	通用
+acad	AutoCAD	制图与工程设计	work	创作、设计与数据分析	通用
+DwgCheckStandards,AdRefMan,AcSignApply	AutoCAD 外部工具	制图标准检查、参照管理、签名	work	创作、设计与数据分析	通用
+Illustrator	Adobe Illustrator	矢量绘图与排版	work	有可用版本，另有旧入口失效	通用
+Photoshop	Adobe Photoshop	图像修图与合成	work	创作、设计与数据分析	通用
+blender	Blender	三维建模、材质与动画	work	创作工具主进程	通用
+blender-launcher	Blender 启动器	启动三维创作工具	work	创作、设计与数据分析	通用
+CreatorZoneUI	CreatorZone	创作辅助工具	work	创作、设计与数据分析	通用
+Clipchamp	Microsoft Clipchamp	剪辑视频	work	编辑器不按播放器处理	通用
+ArcGISPro	ArcGIS Pro	空间分析与制图	work	创作、设计与数据分析	通用
+qgis-ltr-bin	QGIS Desktop	地理数据处理与制图	work	创作、设计与数据分析	通用
+saga_gui	SAGA GIS	地理空间分析	work	创作、设计与数据分析	通用
+designer	Qt Designer	Qt 界面设计	work	Qt 界面工具可能随 QGIS 安装，同名程序需复核	通用
+aSeeStudio2	aSeeStudio2	眼动研究工具	work	创作、设计与数据分析	通用
+DynView	DynView	专业数据工具，具体任务待确认	work	暂按数据分析工具处理，可根据实际用途调整	通用
+cmd	命令提示符	命令行；也可能承载开发者命令提示符	work	命令行与开发环境	通用
+powershell,PowerShell_ISE	Windows PowerShell	脚本命令与开发	work	命令行与开发环境	通用
+pwsh	PowerShell	跨平台脚本与命令	work	命令行与开发环境	通用
+WindowsTerminal	Windows 终端	多标签命令行宿主	work	不读取命令或尝试判定内部任务	通用
+node	Node.js	JavaScript 运行环境	work	终端可能由别的宿主显示	通用
+python	Python	解释器与脚本入口	work	多个应用共用，按编程场景暂定	通用
+DeepSeek Harness	DeepSeek Harness	大模型与编程助手	work	写作、开发或查资料	通用
+Chatbox	Chatbox	大模型对话助手	work	写作、开发或查资料	通用
+yuanbao	腾讯元宝	AI 检索与问答	work	写作、开发或查资料	通用
+XLSmartUI	天禧 AI	智能助手	work	写作、开发或查资料	通用
+copilotapp	Microsoft Copilot	AI 助手	work	写作、开发或查资料	通用
+copilotapphost	Microsoft 365 Copilot	文档与办公助手	work	写作、开发或查资料	通用
+msedge	Microsoft Edge	浏览器	browser	按网站与页面规则进一步判断	通用
+chrome	Google Chrome	浏览器	browser	按网站与页面规则进一步判断	通用
+SLBrowser	联想浏览器	浏览器	browser	按网站与页面规则进一步判断	通用
+firefox	Mozilla Firefox	浏览器	browser	按网站与页面规则进一步判断	通用
+brave	Brave	浏览器	browser	按网站与页面规则进一步判断	通用
+vivaldi	Vivaldi	浏览器	browser	按网站与页面规则进一步判断	通用
+opera	Opera	浏览器	browser	按网站与页面规则进一步判断	通用
+QQBrowser	QQ 浏览器	浏览器	browser	按网站与页面规则进一步判断	通用
+360se,360chrome,360ChromeX	360 浏览器	浏览器	browser	按网站与页面规则进一步判断	通用
+sogouExplorer	搜狗浏览器	浏览器	browser	按网站与页面规则进一步判断	通用
+browser	通用浏览器宿主	浏览或嵌入网页	browser	同名入口含义不固定，仅尝试网页规则	通用
+Weixin	微信	即时聊天与文件传输	chat	新版微信进程，小程序和资料工具另判	通用
+Feishu	飞书	消息、文档、日历与会议	chat	标题可识别的办公工具不当成聊天	通用
+WeChat	微信（旧版）	即时聊天与文件传输	chat	聊天有分心风险，工作沟通可放行	通用
+Lark	Lark	消息、文档与会议	chat	聊天有分心风险，工作沟通可放行	通用
+QQ	腾讯 QQ	消息与社群	chat	按停留判断，不分析正文	通用
+DingTalk	钉钉	办公沟通与消息	chat	按停留判断，不分析正文	通用
+Discord	Discord	社群、文字及语音沟通	chat	按停留判断，不分析正文	通用
+YuanShen	原神	开放世界游戏	game	独立游戏客户端	通用
+Wuthering Waves	鸣潮	游戏入口	game	独立游戏客户端	通用
+RelicCardinal	帝国时代 IV	即时战略游戏	game	独立游戏客户端	通用
+BOMBANANA	BOMBANANA!	游戏	game	独立游戏客户端	通用
+Solitaire	微软纸牌合集	休闲游戏	game	独立游戏客户端	通用
+HYP	米哈游启动器	游戏启动入口	leisure	游戏访问、社交或辅助	通用
+launcher_main	库洛游戏启动器	游戏启动入口	leisure	常见的游戏入口，同名程序需复核	通用
+steam	Steam	游戏库、商店和社区	leisure	游戏访问、社交或辅助	通用
+steamwebhelper	Steam Web 界面	游戏库、商店与社区内嵌页	leisure	不套用普通浏览器规则	通用
+wegame	WeGame	游戏平台与游戏库	leisure	游戏访问、社交或辅助	通用
+df_helper_main	三角洲行动助手	游戏辅助	leisure	游戏访问、社交或辅助	通用
+BetterGI	BetterGI	原神辅助工具	leisure	游戏访问、社交或辅助	通用
+XLGame	迅雷游戏	游戏入口	leisure	游戏访问、社交或辅助	通用
+bixinBiggie,bixinBiggieUI,bixinLaunch	比心大神	游戏社交与陪玩	leisure	游戏访问、社交或辅助	通用
+XboxPcApp,XboxPcAppCE	Xbox	游戏库和商店	leisure	游戏访问、社交或辅助	通用
+XboxPcAppFT	Xbox 应用	游戏管理与入口	leisure	游戏访问、社交或辅助	通用
+bilibili,哔哩哔哩,bilibili-desktop	哔哩哔哩	B 站客户端	leisure	默认娱乐；学习时手动标记当前资料	通用
+Douyin,抖音	抖音	短视频与直播	leisure	娱乐站点客户端，学习用途可报备	通用
+Kuaishou,快手	快手	短视频与直播	leisure	娱乐站点客户端，学习用途可报备	通用
+Microsoft.Media.Player	Windows 媒体播放器	本地视频与音乐	media	用途不明，可能是教学视频或学习资料	通用
+wmplayer	旧版 Windows Media Player	播放视频与音频	media	用途不明，可能是教学视频或学习资料	通用
+mpc-hc64	Media Player Classic	播放本地视频	media	用途不明，可能是教学视频或学习资料	通用
+Client-Win64-Shipping	通用游戏客户端	多款引擎项目共用的进程名	neutral	结合安装位置辨认鸣潮等游戏	通用
+launcher	通用启动器	游戏、壁纸或其他软件的入口	neutral	多个游戏和壁纸软件共用此名，需结合产品信息	通用
+autoupdate	自动更新入口	软件更新或启动	neutral	仅在产品名明确为比心大神时按娱乐处理	通用
+Update	通用更新器	软件安装与更新	neutral	多个应用使用同名更新程序，无法据此判断用途	通用
+LeASDyTile	联想商店快捷入口	应用商店推荐入口	neutral	不同软件共用的快捷方式，无法据此判断正在运行的应用	通用
+pythonw	Python 无控制台宿主	图形脚本、Spyder 或 Anaconda 等	neutral	不同应用共用解释器	通用
+cwp	Conda 启动入口	IPython 与 Jupyter 环境启动	neutral	多个入口共用，Notebook 内容另由浏览器承载	通用
+DingtalkLauncher	钉钉启动器	启动钉钉	neutral	启动器未必在聊天	通用
+wpscenter	WPS 云服务	登录与云存储	neutral	同属 WPS，非独立文字组件	通用
+WeChatAppEx	微信扩展进程	小程序及嵌入式页面	neutral	并非聊天主窗口，不读取正文	通用
+msedgewebview2	Microsoft Edge WebView2	应用内网页容器	neutral	供多个应用嵌入使用，不作为普通浏览器读取地址栏	通用
+Sandrone	午后茶歇	配套助手与设置入口	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+弄子里	弄子里	NZL 客户端，用途因人而异	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+WhatPulse	WhatPulse	电脑使用统计工具	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+OneDrive	OneDrive	文件同步	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+BaiduNetdisk	百度网盘	文件同步与下载	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+LeFile	联想超级文件	管理与传输文件	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+fdm	Free Download Manager	下载与管理资料	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+Thunder,ThunderStart	迅雷	下载及任务管理	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+Creative Cloud	Adobe Creative Cloud	管理创作应用	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+AdskAccessCore	Autodesk Access	管理设计软件	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+MediaInfo	MediaInfo	音视频文件信息	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+madHcCtrl	madVR 控制面板	视频渲染设置	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+CodecTweakTool	Codec Tweak Tool	媒体解码设置	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+ToDesk	ToDesk	远程桌面	neutral	无法从本机窗口判断远端任务	通用
+mstsc	远程桌面连接	连接远程电脑	neutral	无法从本机窗口判断远端任务	通用
+wallpaper32,wallpaper64	Wallpaper Engine	壁纸展示与管理	neutral	仅凭壁纸程序无法推断游戏行为	通用
+Photos	Windows 照片	查看或整理图片	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+WindowsCamera	相机	拍照与录像	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+SoundRec	录音机	录音与回放	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+PhoneExperienceHost	手机连接	同步或操作手机	neutral	不推断实际手机活动	通用
+Time	Windows 时钟	计时、闹钟和专注场次	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+WidgetBoard	Windows 小组件	信息与快捷服务	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+NewsStub	微软资讯入口	新闻启动入口	neutral	启动入口无法确认阅读内容	通用
+Microsoft.Msn.Weather	微软天气	天气查询	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+BingWebSearch	必应搜索	系统搜索入口	neutral	工具用途多样，前台出现本身不足以判断分心	通用
+GameBar	Xbox Game Bar	游戏栏与录屏工具	neutral	也用于录制演示，单独出现不能认定游戏	通用
+EdgeGameAssist	Edge 游戏助手	游戏栏内网页工具	neutral	作为挂件，不等同于游戏本体	通用
+explorer	文件资源管理器	文件管理与桌面外壳	system	系统设置或维护操作	通用
+taskmgr	任务管理器	进程与性能管理	system	系统设置或维护操作	通用
+control	控制面板	系统设置	system	系统设置或维护操作	通用
+regedit	注册表编辑器	管理 Windows 配置	system	系统设置或维护操作	通用
+msinfo32	系统信息	查询硬件与软件配置	system	系统设置或维护操作	通用
+msconfig	系统配置	配置引导与启动项	system	系统设置或维护操作	通用
+perfmon	性能监视器	查看系统资源	system	系统设置或维护操作	通用
+odbcad32	ODBC 数据源	配置数据库驱动	system	系统设置或维护操作	通用
+cleanmgr,dfrgui	磁盘维护	清理与优化磁盘	system	系统设置或维护操作	通用
+RecoveryDrive,MdSched	Windows 恢复与诊断	创建恢复驱动器、检查内存	system	系统设置或维护操作	通用
+charmap	字符映射表	查找符号	system	系统设置或维护操作	通用
+LiveCaptions	实时字幕	辅助听取语音	system	系统设置或维护操作	通用
+magnify,narrator,osk,voiceaccess	Windows 辅助功能	放大、朗读、屏幕键盘与语音辅助	system	系统设置或维护操作	通用
+psr	步骤记录器	故障复现与演示	system	系统设置或维护操作	通用
+iscsicpl	iSCSI 发起程序	存储与网络配置	system	系统设置或维护操作	通用
+SETLANG	Office 语言首选项	配置 Office 语言	system	系统设置或维护操作	通用
+ksomisc	WPS 配置工具	办公软件配置与维护	system	系统设置或维护操作	通用
+PowerToys	PowerToys	Windows 效率工具集	system	系统设置或维护操作	通用
+Microsoft.CmdPal.UI	命令面板	启动应用与命令	system	系统设置或维护操作	通用
+PowerToys.Settings,PowerToys.PowerOCR,PowerToys.ImageResizer,FileLocksmithUI,ImageResizer,PowerRename	PowerToys 工具	效率工具配置、文字识别与文件操作	system	系统设置或维护操作	通用
+PowerToys.ColorPickerUI,PowerToys.Peek.UI,PowerToys.PowerLauncher,PowerToys.FancyZones,PowerToys.CropAndLock	PowerToys 界面	取色、预览、分区与窗口管理	system	系统设置或维护操作	通用
+WinStore.App	Microsoft Store	应用安装与更新	system	系统设置或维护操作	通用
+GetHelp,FeedbackHub	Windows 帮助与反馈	排查和上报问题	system	系统设置或维护操作	通用
+QuickAssist	快速助手	远程协助	system	系统设置或维护操作	通用
+MSPCManager	微软电脑管家	电脑维护	system	系统设置或维护操作	通用
+LenovoPcManager	联想电脑管家	系统维护	system	系统设置或维护操作	通用
+LenovoAppStore	联想应用商店	安装与管理应用	system	系统设置或维护操作	通用
+LZMain	Legion Zone	联想设备和性能管理	system	系统设置或维护操作	通用
+ModelMgr	联想模型管理器	设备模型组件管理	system	系统设置或维护操作	通用
+Nahimic3	Nahimic	音频效果配置	system	系统设置或维护操作	通用
+XRiteColorAssistant	X-Rite Color Assistant	显示色彩校准	system	系统设置或维护操作	通用
+NVIDIA app	NVIDIA 应用	显卡驱动与性能配置	system	系统设置或维护操作	通用
+nvcplui	NVIDIA 控制面板	显卡配置	system	系统设置或维护操作	通用
+radeonsoftware	AMD Software	显卡与显示设置	system	系统设置或维护操作	通用
+MotionPro,Logger2	MotionPro	网络接入与日志工具	system	系统设置或维护操作	通用
+openvpn-gui	OpenVPN	网络连接管理	system	系统设置或维护操作	通用
+Windscribe	Windscribe	网络连接管理	system	系统设置或维护操作	通用
+Clash for Windows	Clash for Windows	网络配置	system	系统设置或维护操作	通用
+v2rayN	v2rayN	网络配置	system	系统设置或维护操作	通用
+ApplicationFrameHost	Windows 应用框架宿主	承载其他应用窗口	system	仅能识别宿主时不冒认具体应用	通用
+SystemSettings	Windows 设置	系统配置	system	Windows 系统工具	通用
+mmc	微软管理控制台	服务、策略与事件管理	system	Windows 系统工具	通用
+resmon	资源监视器	系统性能分析	system	Windows 系统工具	通用
+dllhost,rundll32	Windows 通用组件宿主	系统功能与组件宿主	system	多组件共用，不指认特定软件	通用
+AcroRd32,Acrobat	Adobe Acrobat	PDF 阅读与批注	work	常见开发与阅读工具	通用
+SumatraPDF	SumatraPDF	阅读 PDF 与电子书	work	常见开发与阅读工具	通用
+Obsidian	Obsidian	本地知识库与笔记	work	常见开发与阅读工具	通用
+Notion	Notion	文档与协作	work	常见开发与阅读工具	通用
+Cursor	Cursor	代码编辑器	work	常见开发与阅读工具	通用
+idea64	IntelliJ IDEA	代码与项目开发	work	常见开发与阅读工具	通用
+rider64	JetBrains Rider	.NET 与游戏开发	work	常见开发与阅读工具	通用
+mintty	Mintty	终端与 Git 命令行	work	开发终端	通用
+OUTLOOK	经典 Outlook	邮件与日历	work	常见开发与阅读工具	通用
+GenshinImpact	原神国际版	游戏	game	常见游戏主进程	通用
+StarRail	崩坏：星穹铁道	游戏	game	常见游戏主进程	通用
+ZenlessZoneZero	绝区零	游戏	game	常见游戏主进程	通用
+WutheringWaves,WutheringWaves-Win64-Shipping	鸣潮（其他版本）	游戏	game	常见游戏主进程	通用
+League of Legends	英雄联盟	游戏	game	常见游戏主进程	通用
+VALORANT-Win64-Shipping	无畏契约	游戏	game	常见游戏主进程	通用
+cs2	反恐精英 2	游戏	game	常见游戏主进程	通用
+dota2	Dota 2	游戏	game	常见游戏主进程	通用
+Overwatch	守望先锋	游戏	game	常见游戏主进程	通用
+TslGame	绝地求生	游戏	game	常见游戏主进程	通用
+NarakaBladepoint	永劫无间	游戏	game	常见游戏主进程	通用
+b1-Win64-Shipping	黑神话：悟空	游戏	game	常见游戏主进程	通用
+Minecraft.Windows	我的世界基岩版	游戏	game	常见游戏主进程	通用
+GTA5	侠盗猎车手 V	游戏	game	常见游戏主进程	通用
+eldenring	艾尔登法环	游戏	game	常见游戏主进程	通用
+Cyberpunk2077	赛博朋克 2077	游戏	game	常见游戏主进程	通用
+vlc	VLC	播放音视频	media	可能是学习视频，先询问	通用
+PotPlayerMini64,PotPlayerMini	PotPlayer	播放音视频	media	可能是学习视频，先询问	通用
+AdMigrator	AutoCAD 配置迁移	迁移和备份设置	system	设计工具维护	通用
+bgspawn	OSGeo 启动宿主	启动 QGIS 附带工具	neutral	多个工具共用，不冒认成具体程序	通用
+BuildTrayIcon	Incredibuild 任务栏工具	编译代理状态	system	开发环境维护	通用
+GuiderLauncher	联想用户指南	查看设备使用说明	system	设备帮助	通用
+LenovoAppStoreNotify	联想应用商店通知入口	启动与通知	system	系统工具，不等同于已启动推荐软件	通用
+mc-webview-cnt,SSScheduler	McAfee Security Scan Plus	扫描界面与计划任务	system	设备维护工具	通用
+nahimicNotifSys	Nahimic Companion	音频配置通知	system	设备状态与维护	通用
+NetworkTest	Incredibuild 网络测试	检查编译节点通信	system	开发环境维护，同名程序需复核	通用
+openvpn	OpenVPN 命令行	网络连接与配置	system	连接管理	通用
+TextInputHost	Windows 输入界面	系统文字输入组件	system	仅标明系统组件，监控时忽略	通用
+pet	Python 环境工具	python-env-tools 环境发现助手	neutral	环境管理辅助进程，同名程序需复核	通用
