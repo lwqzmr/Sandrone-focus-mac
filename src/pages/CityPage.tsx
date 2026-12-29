@@ -1,8 +1,30 @@
-import React, { useMemo, useState } from 'react';
-import { Cog, Compass, Eye, Moon, Pause, Play, Sparkles, Sun, Volume2 } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Cog,
+  Compass,
+  Eye,
+  FastForward,
+  Footprints,
+  Moon,
+  Pause,
+  Play,
+  Sparkles,
+  Sun,
+  TrainFront,
+  Volume2,
+  X,
+} from 'lucide-react';
+import { CITY_LANDMARKS, getCurrentScheduledStop } from '../engine/residentRoutine';
 import { voicePlayer } from '../engine/voicePlayer';
 import { MANOR_ROOMS, useApp } from '../store/appStore';
-import { MechanicalCityCanvas, type CityCameraMode, type OrigSceneKey } from '../world/MechanicalCityCanvas';
+import {
+  MechanicalCityCanvas,
+  type CityCameraMode,
+  type OrigRoutesData,
+  type OrigSceneKey,
+  type OrigTrip,
+  type TripPlaybackInfo,
+} from '../world/MechanicalCityCanvas';
 
 const SLOT_LABELS = ['1F · 西翼', '1F · 东翼', '2F · 西翼', '2F · 东翼', '3F · 西翼', '3F · 东翼'];
 
@@ -22,15 +44,62 @@ export const CityPage: React.FC = () => {
   const [nightMode, setNightMode] = useState(true);
   const [autoRotate, setAutoRotate] = useState(true);
   const [cameraMode, setCameraMode] = useState<CityCameraMode>('district');
+  const [selectedLandmark, setSelectedLandmark] = useState(0);
   const [selectedSlot, setSelectedSlot] = useState<number>(3);
   const [swapSource, setSwapSource] = useState<number | null>(null);
   const [toast, setToast] = useState('');
 
+  // 1:1 Original Resident Routine & Continuous Pathfinding State
+  const [routesData, setRoutesData] = useState<OrigRoutesData | null>(null);
+  const [followDoll, setFollowDoll] = useState(false);
+  const [activeTrip, setActiveTrip] = useState<OrigTrip | null>(null);
+  const [tripPaused, setTripPaused] = useState(false);
+  const [tripSpeed, setTripSpeed] = useState<number>(1);
+  const [tripInfo, setTripInfo] = useState<TripPlaybackInfo | null>(null);
+  const [nowClock, setNowClock] = useState(() => new Date());
+
+  useEffect(() => {
+    fetch('/models/orig_routes.json')
+      .then((r) => r.json())
+      .then((d: OrigRoutesData) => setRoutesData(d))
+      .catch(() => {});
+    const id = window.setInterval(() => setNowClock(new Date()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  // Original keyboard shortcuts: G toggles Follow, Esc exits Follow / Trip / Single Room
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'g' || e.key === 'G') {
+        setFollowDoll((v) => !v);
+      } else if (e.key === 'Escape') {
+        if (activeTrip) {
+          setActiveTrip(null);
+          setTripInfo(null);
+        } else if (followDoll) {
+          setFollowDoll(false);
+        } else if (typeof manorView === 'number') {
+          setManorView('full');
+          setCameraMode('manor_cut');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeTrip, followDoll, manorView]);
+
   const builtNodes = data.city.nodes.filter((n) => n.built || previewAll);
   const totalResidents = builtNodes.reduce((s, n) => s + n.residents, 0);
   const ownedRoomsCount = data.city.manorSlots.filter((id) => id >= 0).length;
+  const founded = builtNodes.length > 0;
 
-  // Determine exact 1:1 original GLB scene to display
+  const scheduledStop = useMemo(
+    () => getCurrentScheduledStop(nowClock, founded || previewAll),
+    [nowClock, founded, previewAll]
+  );
+
+  // Determine exact 1:1 original GLB scene to display when not inside a cross-scene trip
   const activeSceneKey: OrigSceneKey = useMemo(() => {
     if (cityTab === 'manor') {
       if (typeof manorView === 'number') return `room_${manorView}` as OrigSceneKey;
@@ -48,6 +117,29 @@ export const CityPage: React.FC = () => {
     setTimeout(() => setToast(''), 2600);
   };
 
+  const launchTrip = useCallback(
+    (tripId: string) => {
+      if (!routesData) return;
+      const found = routesData.trips.find((t) => t.id === tripId);
+      if (!found) return;
+      setPreviewAll(true);
+      setActiveTrip(found);
+      setTripPaused(false);
+      setFollowDoll(true);
+      showMsg(`开始随行：${found.label}`);
+    },
+    [routesData]
+  );
+
+  const handleTripFinish = useCallback(() => {
+    setTripPaused(true);
+    setActiveTrip((cur) => {
+      if (cur) showMsg(`已抵达：${cur.toName}`);
+      return null;
+    });
+    setTripInfo(null);
+  }, []);
+
   const handleBuildNode = (nodeId: string, name: string, cost: number) => {
     const ok = buildCityNode(nodeId);
     if (ok) showMsg(`「${name}」已竣工点亮！`);
@@ -57,6 +149,8 @@ export const CityPage: React.FC = () => {
   const activeRoomId = data.city.manorSlots[selectedSlot];
   const activeRoomDef = activeRoomId >= 0 ? MANOR_ROOMS.find((r) => r.id === activeRoomId) : null;
   const activeFurnitureOwned = activeRoomId >= 0 ? data.city.furnitureOwned[activeRoomId] || [] : [];
+  const activeLandmark = CITY_LANDMARKS[selectedLandmark] || CITY_LANDMARKS[0];
+  const landmarkNode = data.city.nodes[selectedLandmark];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
@@ -69,6 +163,7 @@ export const CityPage: React.FC = () => {
               className={`btn btn-pill ${cityTab === 'city' ? 'active' : ''}`}
               style={{ border: 'none', minHeight: 26, padding: '2px 11px' }}
               onClick={() => {
+                setActiveTrip(null);
                 setCityTab('city');
                 setCameraMode('district');
               }}
@@ -79,6 +174,7 @@ export const CityPage: React.FC = () => {
               className={`btn btn-pill ${cityTab === 'manor' ? 'active' : ''}`}
               style={{ border: 'none', minHeight: 26, padding: '2px 11px' }}
               onClick={() => {
+                setActiveTrip(null);
                 setCityTab('manor');
                 setManorView(ownedRoomsCount > 0 || previewAll ? 'full' : 'empty');
                 setCameraMode('manor_cut');
@@ -102,7 +198,10 @@ export const CityPage: React.FC = () => {
           <button
             className={`btn ${previewAll ? 'btn-primary' : ''}`}
             style={{ minHeight: 30, padding: '3px 10px', fontSize: 12.5 }}
-            onClick={() => setPreviewAll((v) => !v)}
+            onClick={() => {
+              setActiveTrip(null);
+              setPreviewAll((v) => !v);
+            }}
           >
             <Eye size={13} /> {previewAll ? '退出预览' : '竣工预览'}
           </button>
@@ -119,7 +218,15 @@ export const CityPage: React.FC = () => {
           nightMode={nightMode}
           autoRotate={autoRotate}
           cameraMode={cameraMode}
-          showDoll={true}
+          followDoll={followDoll}
+          routesData={routesData}
+          idleSpotKind={scheduledStop.kind}
+          idleSpotId={scheduledStop.id}
+          activeTrip={activeTrip}
+          tripPaused={tripPaused}
+          tripSpeed={tripSpeed}
+          onTripProgress={setTripInfo}
+          onTripFinish={handleTripFinish}
         />
 
         {/* Top-left Camera / View Presets HUD */}
@@ -132,23 +239,35 @@ export const CityPage: React.FC = () => {
                   ['overview', '全图'],
                   ['center', '城心'],
                   ['top', '俯瞰'],
-                  ['doll', '跟随人偶'],
                 ] as [CityCameraMode, string][]
               ).map(([id, label]) => (
                 <button
                   key={id}
-                  className={`city-hud-pill ${cameraMode === id ? 'active' : ''}`}
-                  onClick={() => setCameraMode(id)}
+                  className={`city-hud-pill ${!followDoll && cameraMode === id ? 'active' : ''}`}
+                  onClick={() => {
+                    setFollowDoll(false);
+                    setCameraMode(id);
+                  }}
                 >
                   {label}
                 </button>
               ))}
+              <button
+                className={`city-hud-pill ${activeTrip?.id === 'tea_to_research' ? 'active' : ''}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                onClick={() => launchTrip('tea_to_research')}
+                title="1:1 原版连续寻路演示：茶会厅 → 乘升降梯 → 步出私邸 → 搭云轨列车 → 研究院"
+              >
+                <TrainFront size={13} /> 茶会厅 → 研究院
+              </button>
             </>
           ) : (
             <>
               <button
                 className={`city-hud-pill ${manorView === 'exterior' ? 'active' : ''}`}
                 onClick={() => {
+                  setActiveTrip(null);
+                  setFollowDoll(false);
                   setManorView('exterior');
                   setCameraMode('manor_ext');
                 }}
@@ -158,6 +277,8 @@ export const CityPage: React.FC = () => {
               <button
                 className={`city-hud-pill ${manorView === 'full' ? 'active' : ''}`}
                 onClick={() => {
+                  setActiveTrip(null);
+                  setFollowDoll(false);
                   setManorView('full');
                   setCameraMode('manor_cut');
                 }}
@@ -167,6 +288,8 @@ export const CityPage: React.FC = () => {
               <button
                 className={`city-hud-pill ${manorView === 'empty' ? 'active' : ''}`}
                 onClick={() => {
+                  setActiveTrip(null);
+                  setFollowDoll(false);
                   setManorView('empty');
                   setCameraMode('manor_cut');
                 }}
@@ -178,6 +301,8 @@ export const CityPage: React.FC = () => {
                   key={r.id}
                   className={`city-hud-pill ${manorView === r.id ? 'active' : ''}`}
                   onClick={() => {
+                    setActiveTrip(null);
+                    setFollowDoll(false);
                     setManorView(r.id);
                     setCameraMode('room');
                   }}
@@ -189,8 +314,16 @@ export const CityPage: React.FC = () => {
           )}
         </div>
 
-        {/* Top-right Environment HUD */}
+        {/* Top-right Follow + Environment HUD (matching original 跟随桑多涅 · 日景 · 停转) */}
         <div style={{ position: 'absolute', top: 14, right: 16, display: 'flex', gap: 6, zIndex: 5 }}>
+          <button
+            className={`city-hud-pill ${followDoll ? 'active' : ''}`}
+            onClick={() => setFollowDoll((f) => !f)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}
+            title="按 G 随时切换跟随视角"
+          >
+            <Footprints size={13} /> {followDoll ? '正在跟随 (G)' : '跟随桑多涅 (G)'}
+          </button>
           <button
             className="city-hud-pill"
             onClick={() => setNightMode((n) => !n)}
@@ -209,36 +342,129 @@ export const CityPage: React.FC = () => {
           </button>
         </div>
 
-        {/* Bottom-left Status Pill */}
+        {/* Bottom-left Live Routine / Continuous Journey Bar (matching original 随行前往 + 倍速 + 暂停) */}
         <div
           style={{
             position: 'absolute',
             left: 16,
+            right: 16,
             bottom: 14,
-            background: 'rgba(16, 33, 50, 0.82)',
-            border: '1px solid rgba(255, 224, 165, 0.25)',
-            borderRadius: 10,
-            padding: '6px 12px',
-            color: '#dce9f4',
-            fontSize: 12,
             display: 'flex',
             alignItems: 'center',
-            gap: 8,
-            zIndex: 5,
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+            pointerEvents: 'none',
+            zIndex: 6,
           }}
         >
-          <Compass size={14} color="#f4c883" />
-          <span>
-            1:1 原版机械城与私邸模型 · 左键旋转 / 右键平移 / 滚轮缩放 ·{' '}
-            {previewAll ? '竣工预览（不改动存档）' : cityTab === 'manor' ? '点击上方房间名可进入单间精装室内' : '实景模式'}
-          </span>
+          <div
+            style={{
+              pointerEvents: 'auto',
+              background: 'rgba(16, 33, 50, 0.88)',
+              backdropFilter: 'blur(8px)',
+              border: '1px solid rgba(244, 200, 131, 0.38)',
+              borderRadius: 11,
+              padding: '7px 13px',
+              color: '#f2e8d2',
+              fontSize: 12.5,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              flexWrap: 'wrap',
+            }}
+          >
+            <Compass size={15} color="#f4c883" />
+            {tripInfo ? (
+              <>
+                <strong style={{ color: '#ffe1a8' }}>{tripInfo.title || tripInfo.tripLabel}</strong>
+                <span style={{ color: '#9ed2d8', fontSize: 12 }}>
+                  {tripInfo.inside ? '私邸室内' : '室外全城'} · {Math.round((tripInfo.elapsed / Math.max(1, tripInfo.duration)) * 100)}%
+                </span>
+                <button
+                  className="city-hud-pill"
+                  style={{ padding: '2px 8px', fontSize: 11.5 }}
+                  onClick={() => setTripPaused((p) => !p)}
+                >
+                  {tripPaused ? '继续' : '暂停'}
+                </button>
+                <button
+                  className="city-hud-pill"
+                  style={{ padding: '2px 8px', fontSize: 11.5, display: 'inline-flex', alignItems: 'center', gap: 3 }}
+                  onClick={() => setTripSpeed((s) => (s === 1 ? 2 : s === 2 ? 4 : 1))}
+                >
+                  <FastForward size={11} /> {tripSpeed}x
+                </button>
+                <button
+                  className="city-hud-pill"
+                  style={{ padding: '2px 7px', fontSize: 11.5 }}
+                  onClick={() => {
+                    setActiveTrip(null);
+                    setTripInfo(null);
+                  }}
+                  title="结束随行演示 (Esc)"
+                >
+                  <X size={12} />
+                </button>
+              </>
+            ) : (
+              <>
+                <strong style={{ color: '#ffe1a8' }}>
+                  {scheduledStop.timeSlot} · {scheduledStop.place}
+                </strong>
+                <span style={{ color: '#cbd9e6' }}>{scheduledStop.activity}</span>
+                <span style={{ color: '#f4c883', fontSize: 12 }}>{scheduledStop.line}</span>
+              </>
+            )}
+          </div>
+
+          {/* 随行前往 Route Launcher */}
+          {routesData && (
+            <div
+              style={{
+                pointerEvents: 'auto',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+                background: 'rgba(16, 33, 50, 0.88)',
+                backdropFilter: 'blur(8px)',
+                border: '1px solid rgba(255, 224, 165, 0.25)',
+                borderRadius: 11,
+                padding: '5px 10px',
+              }}
+            >
+              <span style={{ color: '#f4c883', fontSize: 12, fontWeight: 600 }}>随行前往：</span>
+              <select
+                className="select"
+                style={{
+                  height: 26,
+                  padding: '0 8px',
+                  fontSize: 12,
+                  background: '#173049',
+                  color: '#fff5e0',
+                  borderColor: 'rgba(244, 200, 131, 0.4)',
+                }}
+                value={activeTrip?.id || ''}
+                onChange={(e) => {
+                  if (e.target.value) launchTrip(e.target.value);
+                }}
+              >
+                <option value="">选择 1:1 真实路线演示...</option>
+                {routesData.trips.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}（{Math.round(t.duration)}秒）
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         {toast && (
           <div
             style={{
               position: 'absolute',
-              bottom: 54,
+              bottom: 62,
               left: '50%',
               transform: 'translateX(-50%)',
               background: '#f4c883',
@@ -255,7 +481,7 @@ export const CityPage: React.FC = () => {
         )}
       </div>
 
-      {/* Bottom Interactive Construction / Manor Deck */}
+      {/* Bottom Interactive Construction / Manor Deck (1:1 Original Copy & Landmarks) */}
       <div
         style={{
           background: '#ffffff',
@@ -265,52 +491,65 @@ export const CityPage: React.FC = () => {
         }}
       >
         {cityTab === 'city' ? (
-          <div style={{ display: 'flex', gap: 10, overflowX: 'auto', paddingBottom: 2 }}>
-            {data.city.nodes.map((node) => (
-              <div
-                key={node.id}
-                style={{
-                  minWidth: 185,
-                  border: node.built ? '1px solid #cce3dc' : '1px solid #dfe6ed',
-                  background: node.built ? '#f2faf7' : '#f9fbfc',
-                  borderRadius: 11,
-                  padding: '9px 12px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                  gap: 6,
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span
-                    style={{
-                      background: node.built ? '#2b8a78' : '#245370',
-                      color: '#fff',
-                      fontSize: 11,
-                      fontWeight: 700,
-                      padding: '1px 6px',
-                      borderRadius: 5,
-                    }}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            {/* Original 6 Landmark Strip */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 6 }}>
+              {CITY_LANDMARKS.map((lm, idx) => {
+                const node = data.city.nodes[idx];
+                const isBuilt = node?.built || previewAll;
+                const active = selectedLandmark === idx;
+                return (
+                  <button
+                    key={lm.id}
+                    className={`btn ${active ? 'btn-primary' : ''}`}
+                    style={{ minHeight: 31, padding: '3px 8px', fontSize: 12.5 }}
+                    onClick={() => setSelectedLandmark(idx)}
                   >
-                    {node.code}
-                  </span>
-                  <span style={{ fontSize: 11.5, color: node.built ? '#2b8a78' : '#986628', fontWeight: 600 }}>
-                    {node.built ? '已竣工' : `${node.cost} 齿轮`}
-                  </span>
+                    {lm.name} · {isBuilt ? (previewAll ? '3级' : '已建') : '未建'}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Landmark Exact Original Blueprint & Dialogue Card */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 14,
+                background: '#fffefb',
+                border: '1px solid #e1dcce',
+                borderRadius: 11,
+                padding: '9px 14px',
+              }}
+            >
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 14.5, color: '#25455d' }}>
+                  {activeLandmark.name} / {activeLandmark.drawings[landmarkNode?.built || previewAll ? 1 : 0]}
                 </div>
-                <div style={{ fontWeight: 600, fontSize: 13, color: '#1a3044' }}>{node.name}</div>
-                {!node.built && (
+                <div style={{ fontSize: 13, color: '#54493e', marginTop: 3 }}>
+                  「{activeLandmark.dialogues[landmarkNode?.built || previewAll ? 1 : 0]}」
+                </div>
+                <div style={{ fontSize: 12, color: '#396e68', marginTop: 2 }}>{activeLandmark.benefit}</div>
+              </div>
+              <div style={{ flexShrink: 0, textAlign: 'right' }}>
+                {landmarkNode && !landmarkNode.built ? (
                   <button
                     className="btn btn-primary"
-                    style={{ minHeight: 28, padding: '2px 10px', fontSize: 12 }}
-                    disabled={data.city.gears < node.cost}
-                    onClick={() => handleBuildNode(node.id, node.name, node.cost)}
+                    style={{ minHeight: 34, padding: '5px 16px', fontSize: 13 }}
+                    disabled={data.city.gears < landmarkNode.cost}
+                    onClick={() => handleBuildNode(landmarkNode.id, activeLandmark.name, landmarkNode.cost)}
                   >
-                    <Sparkles size={12} /> 动工建造
+                    <Sparkles size={13} /> {landmarkNode.cost === 0 ? '建立工坊 · 免费' : `动工建造（${landmarkNode.cost} 齿轮）`}
                   </button>
+                ) : (
+                  <span style={{ color: '#2b8a78', fontWeight: 600, fontSize: 13 }}>
+                    {previewAll ? '竣工预览展示中' : '已竣工投产 ✓'}
+                  </span>
                 )}
               </div>
-            ))}
+            </div>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 16, alignItems: 'start' }}>
@@ -370,6 +609,7 @@ export const CityPage: React.FC = () => {
                         className="btn"
                         style={{ minHeight: 26, fontSize: 12, padding: '2px 10px' }}
                         onClick={() => {
+                          setActiveTrip(null);
                           setManorView(activeRoomDef.id);
                           setCameraMode('room');
                         }}
